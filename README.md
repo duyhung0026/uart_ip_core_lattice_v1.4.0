@@ -1,6 +1,6 @@
-# AMBA APB UART IP Core (Verilog)
+# APB UART IP Core (Verilog)
 
-> **Project Status: Datapath & 16-Word FIFOs Verified (21/21 PASS).**
+> **Project Status: Datapath & 16-Word FIFOs Verified.**
 
 > **Full APB top-level (`apb_uart_top`) integration & final bus verification in progress.**
 
