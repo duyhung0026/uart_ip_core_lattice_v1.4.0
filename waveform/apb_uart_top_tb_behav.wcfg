@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wave_config>
+   <wave_state>
+   </wave_state>
+   <db_ref_list>
+      <db_ref path="apb_uart_top_tb_behav.wdb" id="1">
+         <top_modules>
+            <top_module name="apb_uart_top_tb" />
+            <top_module name="glbl" />
+         </top_modules>
+      </db_ref>
+   </db_ref_list>
+   <zoom_setting>
+      <ZoomStartTime time="281,376.666 ns"></ZoomStartTime>
+      <ZoomEndTime time="282,376.667 ns"></ZoomEndTime>
+      <Cursor1Time time="282,210.000 ns"></Cursor1Time>
+   </zoom_setting>
+   <column_width_setting>
+      <NameColumnWidth column_width="340"></NameColumnWidth>
+      <ValueColumnWidth column_width="155"></ValueColumnWidth>
+   </column_width_setting>
+   <WVObjectSize size="32" />
+   <wvobject fp_name="/apb_uart_top_tb/apb_pclk_i" type="logic">
+      <obj_property name="ElementShortName">apb_pclk_i</obj_property>
+      <obj_property name="ObjectShortName">apb_pclk_i</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/apb_presetn_i" type="logic">
+      <obj_property name="ElementShortName">apb_presetn_i</obj_property>
+      <obj_property name="ObjectShortName">apb_presetn_i</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/apb_psel_i" type="logic">
+      <obj_property name="ElementShortName">apb_psel_i</obj_property>
+      <obj_property name="ObjectShortName">apb_psel_i</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/apb_penable_i" type="logic">
+      <obj_property name="ElementShortName">apb_penable_i</obj_property>
+      <obj_property name="ObjectShortName">apb_penable_i</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/apb_pwrite_i" type="logic">
+      <obj_property name="ElementShortName">apb_pwrite_i</obj_property>
+      <obj_property name="ObjectShortName">apb_pwrite_i</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/apb_paddr_i" type="array">
+      <obj_property name="ElementShortName">apb_paddr_i[5:0]</obj_property>
+      <obj_property name="ObjectShortName">apb_paddr_i[5:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/apb_pwdata_i" type="array">
+      <obj_property name="ElementShortName">apb_pwdata_i[31:0]</obj_property>
+      <obj_property name="ObjectShortName">apb_pwdata_i[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/apb_pready_o" type="logic">
+      <obj_property name="ElementShortName">apb_pready_o</obj_property>
+      <obj_property name="ObjectShortName">apb_pready_o</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/apb_pslverr_o" type="logic">
+      <obj_property name="ElementShortName">apb_pslverr_o</obj_property>
+      <obj_property name="ObjectShortName">apb_pslverr_o</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/apb_prdata_o" type="array">
+      <obj_property name="ElementShortName">apb_prdata_o[31:0]</obj_property>
+      <obj_property name="ObjectShortName">apb_prdata_o[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/int_o" type="logic">
+      <obj_property name="ElementShortName">int_o</obj_property>
+      <obj_property name="ObjectShortName">int_o</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/rxd_i" type="logic">
+      <obj_property name="ElementShortName">rxd_i</obj_property>
+      <obj_property name="ObjectShortName">rxd_i</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/txd_o" type="logic">
+      <obj_property name="ElementShortName">txd_o</obj_property>
+      <obj_property name="ObjectShortName">txd_o</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/rx_ready_n_o" type="logic">
+      <obj_property name="ElementShortName">rx_ready_n_o</obj_property>
+      <obj_property name="ObjectShortName">rx_ready_n_o</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/tx_ready_n_o" type="logic">
+      <obj_property name="ElementShortName">tx_ready_n_o</obj_property>
+      <obj_property name="ObjectShortName">tx_ready_n_o</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/loopback_en" type="logic">
+      <obj_property name="ElementShortName">loopback_en</obj_property>
+      <obj_property name="ObjectShortName">loopback_en</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/ext_rxd" type="logic">
+      <obj_property name="ElementShortName">ext_rxd</obj_property>
+      <obj_property name="ObjectShortName">ext_rxd</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/rdata_tmp" type="array">
+      <obj_property name="ElementShortName">rdata_tmp[31:0]</obj_property>
+      <obj_property name="ObjectShortName">rdata_tmp[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/pass_cnt" type="array">
+      <obj_property name="ElementShortName">pass_cnt[31:0]</obj_property>
+      <obj_property name="ObjectShortName">pass_cnt[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/fail_cnt" type="array">
+      <obj_property name="ElementShortName">fail_cnt[31:0]</obj_property>
+      <obj_property name="ObjectShortName">fail_cnt[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/k" type="array">
+      <obj_property name="ElementShortName">k[31:0]</obj_property>
+      <obj_property name="ObjectShortName">k[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/CLK_PERIOD" type="array">
+      <obj_property name="ElementShortName">CLK_PERIOD[31:0]</obj_property>
+      <obj_property name="ObjectShortName">CLK_PERIOD[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/ADDR_W" type="array">
+      <obj_property name="ElementShortName">ADDR_W[31:0]</obj_property>
+      <obj_property name="ObjectShortName">ADDR_W[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/DATA_W" type="array">
+      <obj_property name="ElementShortName">DATA_W[31:0]</obj_property>
+      <obj_property name="ObjectShortName">DATA_W[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/ADDR_RBR_THR" type="array">
+      <obj_property name="ElementShortName">ADDR_RBR_THR[5:0]</obj_property>
+      <obj_property name="ObjectShortName">ADDR_RBR_THR[5:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/ADDR_IER" type="array">
+      <obj_property name="ElementShortName">ADDR_IER[5:0]</obj_property>
+      <obj_property name="ObjectShortName">ADDR_IER[5:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/ADDR_IIR_FCR" type="array">
+      <obj_property name="ElementShortName">ADDR_IIR_FCR[5:0]</obj_property>
+      <obj_property name="ObjectShortName">ADDR_IIR_FCR[5:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/ADDR_LCR" type="array">
+      <obj_property name="ElementShortName">ADDR_LCR[5:0]</obj_property>
+      <obj_property name="ObjectShortName">ADDR_LCR[5:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/ADDR_RSVD" type="array">
+      <obj_property name="ElementShortName">ADDR_RSVD[5:0]</obj_property>
+      <obj_property name="ObjectShortName">ADDR_RSVD[5:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/ADDR_LSR" type="array">
+      <obj_property name="ElementShortName">ADDR_LSR[5:0]</obj_property>
+      <obj_property name="ObjectShortName">ADDR_LSR[5:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/ADDR_DLR_LSB" type="array">
+      <obj_property name="ElementShortName">ADDR_DLR_LSB[5:0]</obj_property>
+      <obj_property name="ObjectShortName">ADDR_DLR_LSB[5:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/apb_uart_top_tb/ADDR_DLR_MSB" type="array">
+      <obj_property name="ElementShortName">ADDR_DLR_MSB[5:0]</obj_property>
+      <obj_property name="ObjectShortName">ADDR_DLR_MSB[5:0]</obj_property>
+   </wvobject>
+</wave_config>
