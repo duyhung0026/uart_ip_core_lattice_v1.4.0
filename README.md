@@ -1,6 +1,7 @@
 # AMBA APB UART IP Core (Verilog)
 
 > **Project Status: Completed & Fully Verified.**
+> **Still rewriting the full report about this spec and checking functional.**
 
 `This design is provided for educational and reference purposes only. All RTL modules and system-level AMBA APB interfaces have been verified through self-checking behavioral simulations and synthesized in Xilinx Vivado.`
 
