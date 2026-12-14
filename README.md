@@ -136,8 +136,6 @@ Based on the Lattice specification:
 
 | Testbench | Target Module | Test Cases Covered | Result | 
 | ----- | ----- | ----- | ----- | 
-| `rx_top_tb` | `rx_top` (with 16x11 RCVR FIFO) | 5/8-bit data, Even/Odd/Stick parity errors, false-start glitch, framing/break errors, 16-byte FIFO fill/drain, per-character error tracking, 17th-byte overrun, simultaneous full R/W, FIFO flush, mid-frame reset | **25 / 25 PASS** | 
-| `uart_top_tb` | `uart_top` (with 16-word TX & RX FIFOs) | 5/6/7/8-bit loopback, Even/Odd/Stick parity + 2 stop bits, 16-byte TX/RX burst streaming, independent TX/RX FIFO flush, dynamic baud rate reconfiguration, full-duplex simultaneous TX/RX, break generation/detection, 16-byte external overrun | **21 / 21 PASS** | 
 | `apb_uart_top_tb` | `apb_uart_top` (Full APB IP Core) | APB register reset & access permissions (`RO`/`WO`/`RW`/`RSVD`), APB loopback & 16-byte burst streaming, `FCR` FIFO flush & RX trigger levels, THRE / RDA / Character Timeout / RLS priority interrupts, 16-byte overrun over APB | **21 / 21 PASS** | 
 
 ### AI-Assisted Verification Workflow
