@@ -26,25 +26,25 @@ A synthesizable, full-duplex **16550-compliant UART IP Core** with an **AMBA 3 A
 
 ```text
 apb-uart-16550/
-├── README.md                        # Project overview, register summary, verification & synthesis results
+├── README.md                       # Project overview, register summary, verification & synthesis results
 ├── docs/
-│   ├── architecture_spec.md         # Detailed micro-architecture, FSM diagrams & bit-level register spec
-│   └── Vplan_APB_UART_16550.xlsx    # Industry-style Verification Plan (vPlan) & coverage summary
+│   ├── architecture_spec.md        # Detailed micro-architecture, FSM diagrams & bit-level register spec
+│   └── Vplan_APB_UART_16550.xlsx   # Industry-style Verification Plan (vPlan) & coverage summary
 ├── rtl/
-│   ├── apb_uart_top.v               # Top-level IP wrapper (APB + UART core)
-│   ├── apb_slave.v                  # 0-wait-state AMBA 3 APB protocol interface
-│   ├── uart_reg_file.v              # Register map, priority interrupt controller & timeout timer
-│   ├── uart_top.v                   # UART datapath integration (baud_gen + TX + RX)
-│   ├── baud_gen.v                   # 16-bit programmable 16x baud tick generator
-│   ├── uart_tx.v                    # 16x8 XMIT FIFO + 6-state serial transmitter FSM
-│   ├── rx_top.v                     # Receiver subsystem wrapper
-│   ├── uart_rx.v                    # 2-FF synchronizer, glitch filter & 16x oversampling RX FSM
-│   ├── rx_buf.v                     # 16x11 RCVR FIFO with per-character error tracking
-│   └── sync_fifo.v                  # Parameterizable FWFT synchronous FIFO
+│   ├── apb_uart_top.v              # Top-level IP wrapper (APB + UART core)
+│   ├── apb_slave.v                 # 0-wait-state AMBA 3 APB protocol interface
+│   ├── uart_reg_file.v             # Register map, priority interrupt controller & timeout timer
+│   ├── uart_top.v                  # UART datapath integration (baud_gen + TX + RX)
+│   ├── baud_gen.v                  # 16-bit programmable 16x baud tick generator
+│   ├── uart_tx.v                   # 16x8 XMIT FIFO + 6-state serial transmitter FSM
+│   ├── rx_top.v                    # Receiver subsystem wrapper
+│   ├── uart_rx.v                   # 2-FF synchronizer, glitch filter & 16x oversampling RX FSM
+│   ├── rx_buf.v                    # 16x11 RCVR FIFO with per-character error tracking
+│   └── sync_fifo.v                 # Parameterizable FWFT synchronous FIFO
 └── tb/
-    ├── apb_uart_top_tb.v            # Top-level system self-checking testbench (24/24 PASS)
-    ├── uart_top_tb.v                # Datapath unit-level testbench
-    └── rx_top_tb.v                  # Receiver unit-level testbench
+    ├── apb_uart_top_tb.v           # Top-level system self-checking testbench (24/24 PASS)
+    ├── uart_top_tb.v               # Datapath unit-level testbench
+    └── rx_top_tb.v                 # Receiver unit-level testbench
 ```
 
 ---
