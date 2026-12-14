@@ -1,10 +1,5 @@
 # AMBA APB 16550 UART IP Core
 
-[![Language](https://img.shields.io/badge/HDL-Verilog-blue.svg)]()
-[![Bus](https://img.shields.io/badge/Bus-AMBA%203%20APB-green.svg)]()
-[![Verification](https://img.shields.io/badge/System%20Verification-24%2F24%20PASS-brightgreen.svg)]()
-[![Synthesis](https://img.shields.io/badge/Vivado%20Synth-340%20LUTs%20%7C%200%20Latches-informational.svg)]()
-
 A synthesizable, full-duplex **16550-compliant UART IP Core** with an **AMBA 3 APB** slave interface, written in pure Verilog HDL. Designed for seamless integration into FPGA and SoC platforms, the core operates in a single synchronous clock domain and features 16-word TX/RX FIFOs, per-character error tracking, a 3-level prioritized interrupt controller, and hardware Character Timeout detection.
 
 ---
