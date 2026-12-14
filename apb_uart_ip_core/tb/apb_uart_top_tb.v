@@ -3,7 +3,7 @@
 // Company: 
 // Engineer: 
 // 
-// Create Date: 12/13/2026 08:07:11 PM
+// Create Date:
 // Design Name: 
 // Module Name: apb_uart_top_tb
 // Project Name: 
@@ -60,6 +60,19 @@ reg [31:0] rdata_tmp;
 integer pass_cnt = 0;
 integer fail_cnt = 0;
 integer k;
+
+// Bug-hunting variables
+integer seed = 2026;
+integer r_idx;
+reg [7:0] rand_tx_data;
+reg [7:0] rand_mask;
+reg [1:0] rand_wlen;
+reg       rand_stop;
+reg       rand_pen;
+reg       rand_eps;
+reg       rand_sp;
+reg [7:0] lcr_cfg;
+integer   rand_delay;
 
 assign rxd_i = loopback_en ? txd_o : ext_rxd;
 
@@ -319,6 +332,126 @@ end
 send_ext_frame_8n1(8'hFF, 0); // 17th byte overflows RCVR FIFO
 apb_read(ADDR_LSR, rdata_tmp);
 check_val("TC_APB_12: 16B Overrun LSR[1]=1", {31'd0, rdata_tmp[1]}, 32'h0000_0001);
+
+// =========================================================================
+// 5. Advanced Bug-Hunting Tests (Glitch, Clock Drift, Constrained-Random)
+// -------------------------------------------------------------------------
+// TC_BUG_01: False Start Bit Glitch Rejection
+loopback_en = 1'b0;
+ext_rxd     = 1'b1;
+apb_write(ADDR_DLR_LSB, 32'h0000_0020); // divisor = 32 (1 baud_tick = 2 clks, 1 bit = 32 clks)
+apb_write(ADDR_DLR_MSB, 32'h0000_0000);
+apb_write(ADDR_LCR,     32'h0000_0003); // 8-N-1
+apb_write(ADDR_IIR_FCR, 32'h0000_0006); // Flush TX & RX FIFOs
+
+// Inject short negative glitches (< 16 clks = half bit time)
+repeat (3) begin
+ext_rxd = 1'b0;
+repeat (10) @(posedge apb_pclk_i); // 5 baud_ticks (< 8 ticks mid-bit sample)
+ext_rxd = 1'b1;
+repeat (40) @(posedge apb_pclk_i);
+end
+
+apb_read(ADDR_LSR, rdata_tmp);
+check_val("TC_BUG_01: Glitch Filtered (DR=0)", {31'd0, rdata_tmp[0]}, 32'h0000_0000);
+
+// -------------------------------------------------------------------------
+// TC_BUG_02: Baud Rate Drift (+3.1% & -3.1% Mismatch) Back-to-Back Burst
+// Send 8 back-to-back bytes with 33 clks/bit (+3.125% slower) & 31 clks/bit (-3.125% faster)
+for (r_idx = 0; r_idx < 8; r_idx = r_idx + 1) begin : DRIFT_TX
+integer b_i;
+integer bit_clks;
+reg [7:0] tx_b;
+bit_clks = (r_idx < 4) ? 33 : 31;
+tx_b     = 8'hB0 + r_idx[7:0];
+
+// Start bit (no idle gap between frames!)
+ext_rxd = 1'b0;
+repeat (bit_clks) @(posedge apb_pclk_i);
+
+// 8 Data bits
+for (b_i = 0; b_i < 8; b_i = b_i + 1) begin
+ext_rxd = tx_b[b_i];
+repeat (bit_clks) @(posedge apb_pclk_i);
+end
+
+// 1 Stop bit
+ext_rxd = 1'b1;
+repeat (bit_clks) @(posedge apb_pclk_i);
+end
+
+// Verify all 8 drifted frames arrived cleanly without Framing Error
+for (r_idx = 0; r_idx < 8; r_idx = r_idx + 1) begin
+apb_read(ADDR_LSR, rdata_tmp);
+if (rdata_tmp[3] !== 1'b0) begin
+$display("[FAIL] TC_BUG_02: Drift Framing Error at byte %0d | LSR=0x%h", r_idx, rdata_tmp);
+fail_cnt = fail_cnt + 1;
+end
+apb_read(ADDR_RBR_THR, rdata_tmp);
+if (rdata_tmp[7:0] !== (8'hB0 + r_idx[7:0])) begin
+$display("[FAIL] TC_BUG_02: Drift Data Mismatch at byte %0d | Exp=0x%h Got=0x%h",
+r_idx, (8'hB0 + r_idx[7:0]), rdata_tmp[7:0]);
+fail_cnt = fail_cnt + 1;
+end
+end
+$display("[PASS] TC_BUG_02: +/-3.1%% Baud Drift 8B Burst Completed");
+pass_cnt = pass_cnt + 1;
+
+// -------------------------------------------------------------------------
+// TC_BUG_03: 50-Frame Constrained-Random Multi-Format Loopback
+loopback_en = 1'b1;
+apb_write(ADDR_IIR_FCR, 32'h0000_0006); // Flush FIFOs
+
+for (r_idx = 0; r_idx < 50; r_idx = r_idx + 1) begin
+// Randomize frame parameters
+rand_wlen    = {$random(seed)} % 4;   // 0:5-bit, 1:6-bit, 2:7-bit, 3:8-bit
+rand_stop    = {$random(seed)} % 2;   // 0:1 stop, 1:2 stop (1.5 for 5-bit)
+rand_pen     = {$random(seed)} % 2;   // Parity enable
+rand_eps     = {$random(seed)} % 2;   // Even/Odd parity
+rand_sp      = {$random(seed)} % 2;   // Stick parity
+rand_tx_data = {$random(seed)} % 256;
+
+lcr_cfg = {2'b00, rand_sp, rand_eps, rand_pen, rand_stop, rand_wlen};
+
+// Bit-mask according to character word length
+case (rand_wlen)
+2'b00: rand_mask = 8'h1F;
+2'b01: rand_mask = 8'h3F;
+2'b10: rand_mask = 8'h7F;
+2'b11: rand_mask = 8'hFF;
+endcase
+
+// Random APB bus stall before configuration
+rand_delay = {$random(seed)} % 12;
+repeat (rand_delay) @(posedge apb_pclk_i);
+
+apb_write(ADDR_LCR, {24'd0, lcr_cfg});
+apb_write(ADDR_RBR_THR, {24'd0, rand_tx_data});
+
+// Poll LSR[0] (Data Ready) with random polling intervals
+rdata_tmp = 32'h0;
+while (rdata_tmp[0] == 1'b0) begin
+rand_delay = ({$random(seed)} % 8) + 1;
+repeat (rand_delay) @(posedge apb_pclk_i);
+apb_read(ADDR_LSR, rdata_tmp);
+end
+
+// Check no unexpected Parity/Framing/Break errors occurred in loopback
+if (rdata_tmp[4:1] !== 4'b0000) begin
+$display("[FAIL] TC_BUG_03 Iter %0d: Unexpected LSR Error = 0x%h (LCR=0x%h)",
+r_idx, rdata_tmp[7:0], lcr_cfg);
+fail_cnt = fail_cnt + 1;
+end
+
+apb_read(ADDR_RBR_THR, rdata_tmp);
+if ((rdata_tmp[7:0] & rand_mask) !== (rand_tx_data & rand_mask)) begin
+$display("[FAIL] TC_BUG_03 Iter %0d: Data Mismatch | LCR=0x%h Exp=0x%h Got=0x%h",
+r_idx, lcr_cfg, (rand_tx_data & rand_mask), (rdata_tmp[7:0] & rand_mask));
+fail_cnt = fail_cnt + 1;
+end
+end
+$display("[PASS] TC_BUG_03: 50 Constrained-Random Frames Verified");
+pass_cnt = pass_cnt + 1;
 
 repeat (10) @(posedge apb_pclk_i);
 $display("============================================");
