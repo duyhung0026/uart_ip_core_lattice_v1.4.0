@@ -102,14 +102,3 @@ Synthesized out-of-context in **Xilinx Vivado** targeting a Kintex-7 device (`xc
 * **Benign Synthesis Warnings:** Standard width-mismatch warnings on unused upper APB data bits (`apb_pwdata_i[31:8]`) and constant-driven outputs (`apb_prdata_o[31:8] = 0`, `apb_pready_o = 1`, `apb_pslverr_o = 0`) are preserved intentionally to maintain strict 32-bit AMBA APB interface compliance.
 
 ---
-
-## 6. Quick Simulation Guide (Vivado XSim)
-
-1. Create a new RTL project in Vivado and add all Verilog source files from `rtl/`.
-2. Add `tb/apb_uart_top_tb.v` as a Simulation Source and set `apb_uart_top_tb` as the top simulation module.
-3. Run Behavioral Simulation (`run all`). Expected console output:
-   ```text
-   ==================================================
-   APB_UART_TOP TEST SUMMARY: PASS = 24 | FAIL = 0
-   ==================================================
-   ```
