@@ -26,10 +26,6 @@ A synthesizable, full-duplex **16550-compliant UART IP Core** with an **AMBA 3 A
 
 ```text
 apb-uart-16550/
-├── README.md                       # Project overview, register summary, verification & synthesis results
-├── docs/
-│   ├── architecture_spec.md        # Detailed micro-architecture, FSM diagrams & bit-level register spec
-│   └── Vplan_APB_UART_16550.xlsx   # Industry-style Verification Plan (vPlan) & coverage summary
 ├── rtl/
 │   ├── apb_uart_top.v              # Top-level IP wrapper (APB + UART core)
 │   ├── apb_slave.v                 # 0-wait-state AMBA 3 APB protocol interface
