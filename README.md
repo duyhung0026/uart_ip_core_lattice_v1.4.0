@@ -1,166 +1,120 @@
-# AMBA APB UART IP Core (Verilog)
+# AMBA APB 16550 UART IP Core
 
-> **Project Status: Completed & Fully Verified.**
-> **Still rewriting the full report about this spec and checking functional.**
+[![Language](https://img.shields.io/badge/HDL-Verilog-blue.svg)]()
+[![Bus](https://img.shields.io/badge/Bus-AMBA%203%20APB-green.svg)]()
+[![Verification](https://img.shields.io/badge/System%20Verification-24%2F24%20PASS-brightgreen.svg)]()
+[![Synthesis](https://img.shields.io/badge/Vivado%20Synth-340%20LUTs%20%7C%200%20Latches-informational.svg)]()
 
-`This design is provided for educational and reference purposes only. All RTL modules and system-level AMBA APB interfaces have been verified through self-checking behavioral simulations and synthesized in Xilinx Vivado.`
+A synthesizable, full-duplex **16550-compliant UART IP Core** with an **AMBA 3 APB** slave interface, written in pure Verilog HDL. Designed for seamless integration into FPGA and SoC platforms, the core operates in a single synchronous clock domain and features 16-word TX/RX FIFOs, per-character error tracking, a 3-level prioritized interrupt controller, and hardware Character Timeout detection.
 
-This project implements a full-duplex **UART IP Core** with an **AMBA APB Slave interface** and **16-word TX/RX FIFOs** using Verilog HDL, following the **Lattice UART IP User Guide** (`FPGA-IPUG-02105`, v1.5, IP v1.4.0) as a design reference.
+---
 
-The main objective is to understand and implement modular RTL design concepts, including multi-state FSMs, 16x oversampling, First-Word Fall-Through (FWFT) synchronous FIFOs, per-character error tracking, priority interrupt control, and AMBA APB bus integration.
+## 1. Key Features
 
-## Hierarchical Architecture
+* **AMBA 3 APB Slave Interface (`0x00` – `0x3C`):** 32-bit word-aligned register interface supporting 0-wait-state read and write transactions (`apb_pready_o = 1'b1`).
+* **Single Clock Domain Architecture:** Fully synchronous design driven by `apb_pclk_i` with asynchronous active-low reset (`apb_presetn_i`), eliminating Clock Domain Crossing (CDC) hazards.
+* **16-Word TX & RX FIFOs (FWFT):**
+  * **XMIT FIFO (`16 x 8-bit`):** Supports back-to-back burst transmission with zero idle gap between frames.
+  * **RCVR FIFO (`16 x 11-bit`):** Stores 8-bit received characters alongside **3 per-character error flags** (`Break Interrupt`, `Framing Error`, `Parity Error`), ensuring `LSR` error flags align precisely with the byte being read from `RBR`.
+* **Flexible Serial Frame Configuration:**
+  * Programmable 16-bit Baud Rate Divisor (`DLR_LSB`, `DLR_MSB`) with 16x oversampling and mid-bit sampling.
+  * Configurable character length (**5, 6, 7, or 8 bits**), stop bits (**1, 1.5, or 2 bits**), parity (**None, Odd, Even, Stick-1, Stick-0**), and **Line Break** generation.
+* **Prioritized Interrupt Controller & Character Timeout:**
+  * 3-level hardware priority encoder in `IIR`: **Receiver Line Status (`0xC6`) > Received Data Available (`0xC4`) / Character Timeout (`0xCC`) > THRE (`0xC2`)**.
+  * Configurable RCVR FIFO trigger levels (**1, 4, 8, or 14 bytes**) via `FCR[7:6]`.
+  * Built-in **Character Timeout** timer triggering an interrupt if unread data remains below the trigger threshold for 4 character frame periods.
+* **Physical Line Robustness:** 2-FF input synchronizer on `rxd_i` with false-start glitch filtering (< 50% bit duration) and automatic start-bit edge resynchronization.
 
-```
-apb_uart_top
-├── apb_slave           # 0-wait-state AMBA APB slave bus interface
-├── uart_reg_file       # 16550/Lattice register map, FCR, timeout & priority interrupts
-└── uart_top            # Complete UART serial datapath (TX + RX + Baud Gen)
-    ├── baud_gen        # 16-bit programmable divisor & 16x oversampling tick generator
-    ├── uart_tx         # UART transmitter FSM + 16x8-bit XMIT FIFO (sync_fifo)
-    └── rx_top          # UART receiver subsystem
-        ├── uart_rx     # 2-FF synchronizer, false-start filter & 16x oversampling FSM
-        └── rx_buf      # 16x11-bit RCVR FIFO (sync_fifo) & per-character error logic
+---
 
-```
+## 2. Repository Structure
 
-## Modules
-
-| File | Module | Description | 
-| ----- | ----- | ----- | 
-| `sync_fifo.v` | `sync_fifo` | Parameterized First-Word Fall-Through (FWFT) synchronous FIFO supporting simultaneous read/write and synchronous flush. | 
-| `baud_gen.v` | `baud_gen` | Generates a 16x baud rate tick (`baud_tick_o`) from the 16-bit Divisor Latch Register (`{dlr_msb_i, dlr_lsb_i}`). | 
-| `uart_tx.v` | `uart_tx` | UART transmitter integrating a `16 x 8-bit` XMIT FIFO and FSM (`IDLE → LOAD → START → DATA → PARITY → STOP`). | 
-| `uart_rx.v` | `uart_rx` | UART receiver with 2-FF synchronizer, false-start bit detection (`< 50%` start bit width), and 16x oversampling FSM. | 
-| `rx_buf.v` | `rx_buf` | `16 x 11-bit` RCVR FIFO storing `{break_cond, framing_err, parity_err, rx_data[7:0]}` for per-character error tracking. | 
-| `rx_top.v` | `rx_top` | Receiver top-level wrapper connecting `uart_rx` and `rx_buf`. | 
-| `uart_top.v` | `uart_top` | Complete UART datapath integrating `baud_gen`, `uart_tx`, and `rx_top`. | 
-| `apb_slave.v` | `apb_slave` | 0-wait-state AMBA APB slave interface converting APB Setup/Access phases into internal register read/write strobes. | 
-| `uart_reg_file.v` | `uart_reg_file` | Implements the 32-bit word-aligned register map (`RBR/THR`, `IER`, `IIR/FCR`, `LCR`, `LSR`, `DLR`), 4-character timeout counter, and 3-level priority interrupt controller. | 
-| `apb_uart_top.v` | `apb_uart_top` | Top-level AMBA APB UART IP Core connecting `apb_slave`, `uart_reg_file`, and `uart_top`. | 
-| `rx_top_tb.v` | `rx_top_tb` | Self-checking testbench for `rx_top` (`16 x 11-bit` RCVR FIFO, error injection, overrun, and simultaneous R/W). | 
-| `uart_top_tb.v` | `uart_top_tb` | Self-checking testbench for `uart_top` (loopback, 16-byte TX/RX burst streaming, dynamic baud, full-duplex, break, and overrun). | 
-| `apb_uart_top_tb.v` | `apb_uart_top_tb` | System-level self-checking testbench for `apb_uart_top` (APB bus transactions, register permissions, FCR triggers, Character Timeout, and priority interrupts). | 
-
-## Core Features
-
-### 1. UART TX & 16-Word XMIT FIFO (`uart_tx`)
-
-* Configurable character length: **5, 6, 7, or 8 bits** (`char_len_sel_i`).
-
-* Parity support: **None, Even, Odd, and Stick Parity** (`parity_en_i`, `even_parity_sel_i`, `stick_parity_en_i`).
-
-* Configurable stop bits: **1, 1.5, or 2 bits** (`stop_bit_ctrl_i`):
-
-  * `0`: 1 stop bit.
-
-  * `1`: 1.5 stop bits for 5-bit characters; otherwise, 2 stop bits.
-
-* **16-Word XMIT FIFO:** Allows up to 16 bytes to be queued and transmitted back-to-back without idle gaps.
-
-* Break control (`break_ctrl_en_i`), which forces `txd_o` low (`0`).
-
-* Status signals: `thr_empty_o` (XMIT FIFO empty), `xmitr_empty_o` (both XMIT FIFO and TSR empty), and `tx_ready_n_o` (active-low when XMIT FIFO is not full).
-
-### 2. UART RX & 16-Word RCVR FIFO (`rx_top`)
-
-* **16x Oversampling & False-Start Filtering:** Synchronizes `rxd_i` via a 2-FF stage and verifies that the start bit remains low at the midpoint (`8 ticks`) before sampling data bits.
-
-* **16-Word x 11-Bit RCVR FIFO:** Tracks `parity_err_o`, `framing_err_o`, and `break_cond_o` per character; error flags assert only when the corresponding corrupted character reaches the FIFO output head.
-
-* **Overrun Protection:** Asserts `overrun_err_o` only when all 16 RCVR FIFO entries are full and a 17th character completes reception without a simultaneous `RBR` read.
-
-### 3. Baud Rate Generator (`baud_gen`)
-
-The `baud_gen` module uses the 16-bit divisor:
-
-```
-divisor = {dlr_msb_i, dlr_lsb_i}
-
+```text
+apb-uart-16550/
+├── README.md                        # Project overview, register summary, verification & synthesis results
+├── docs/
+│   ├── architecture_spec.md         # Detailed micro-architecture, FSM diagrams & bit-level register spec
+│   └── Vplan_APB_UART_16550.xlsx    # Industry-style Verification Plan (vPlan) & coverage summary
+├── rtl/
+│   ├── apb_uart_top.v               # Top-level IP wrapper (APB + UART core)
+│   ├── apb_slave.v                  # 0-wait-state AMBA 3 APB protocol interface
+│   ├── uart_reg_file.v              # Register map, priority interrupt controller & timeout timer
+│   ├── uart_top.v                   # UART datapath integration (baud_gen + TX + RX)
+│   ├── baud_gen.v                   # 16-bit programmable 16x baud tick generator
+│   ├── uart_tx.v                    # 16x8 XMIT FIFO + 6-state serial transmitter FSM
+│   ├── rx_top.v                     # Receiver subsystem wrapper
+│   ├── uart_rx.v                    # 2-FF synchronizer, glitch filter & 16x oversampling RX FSM
+│   ├── rx_buf.v                     # 16x11 RCVR FIFO with per-character error tracking
+│   └── sync_fifo.v                  # Parameterizable FWFT synchronous FIFO
+└── tb/
+    ├── apb_uart_top_tb.v            # Top-level system self-checking testbench (24/24 PASS)
+    ├── uart_top_tb.v                # Datapath unit-level testbench
+    └── rx_top_tb.v                  # Receiver unit-level testbench
 ```
 
-It generates a 16x baud rate tick (`baud_tick_o`) with a period of:
+---
 
-```
-divisor / 16 clock cycles
+## 3. Register Map Summary
 
-```
+All registers are mapped on 32-bit word boundaries (`apb_paddr_i[5:0]`). Lower 8 bits `[7:0]` are active; upper bits `[31:8]` read as `0` and ignore writes. *(See [`docs/architecture_spec.md`](docs/architecture_spec.md) for complete bit-field definitions).*
 
-Example:
+| Offset | Register | Access | Reset | Description |
+| :--- | :--- | :---: | :---: | :--- |
+| `0x00` | `RBR` / `THR` | `RO` / `WO` | `0x00` | Receive Buffer Register (Read) / Transmitter Holding Register (Write) |
+| `0x04` | `IER` | `RW` | `0x00` | Interrupt Enable Register (`[2]` RLS, `[1]` THRE, `[0]` RDA/Timeout) |
+| `0x08` | `IIR` / `FCR` | `RO` / `WO` | `0xC1` / `0x00` | Interrupt Identification Register (Read) / FIFO Control Register (Write) |
+| `0x0C` | `LCR` | `RW` | `0x03` | Line Control Register (Word length, stop bits, parity, break control) |
+| `0x14` | `LSR` | `RO` | `0x60` | Line Status Register (`TEMT`, `THRE`, `BI`, `FE`, `PE`, `OE`, `DR`) |
+| `0x20` | `DLR_LSB` | `WO` | `0x20` | Baud Rate Divisor Latch LSB (Default = `32`) |
+| `0x24` | `DLR_MSB` | `WO` | `0x00` | Baud Rate Divisor Latch MSB |
 
-* System clock frequency: `100 MHz`
+---
 
-* Target baud rate: `9600 bps`
+## 4. Verification Results (`apb_uart_top_tb`)
 
-* Divisor: `10417` (`0x28B1`)
+The top-level IP core was verified using a **self-checking Verilog testbench (`apb_uart_top_tb.v`)** covering APB bus compliance, FIFO burst behavior, priority interrupts, error injection, and constrained-random traffic (**24 / 24 PASS, 0 FAIL**). *(Full test steps and pass criteria are documented in [`docs/Vplan_APB_UART_16550.xlsx`](docs/Vplan_APB_UART_16550.xlsx)).*
 
-* Tick period: `6510 ns` (16 ticks per bit)
+| Test ID | Verification Category | Description & Stress Condition | Status |
+| :--- | :--- | :--- | :---: |
+| `TC_APB_01` – `04` | **APB Bus & Registers** | Reset defaults (`LSR=0x60`, `IIR=0xC1`), `RW/RO/WO` access rules, and `DLR` divisor latching | **PASS** |
+| `TC_APB_05` | **Full-Duplex Loopback** | End-to-end APB `THR` write $\rightarrow$ serial loopback $\rightarrow$ `RBR` read & `LSR.DR` auto-clear | **PASS** |
+| `TC_APB_06` – `07` | **16-Word FIFO & Control** | 16-byte back-to-back burst fill/drain and `FCR[1]`/`FCR[2]` synchronous FIFO flush | **PASS** |
+| `TC_APB_08` – `09` | **THRE & RDA Interrupts** | `THRE` assertion (`0xC2`) & auto-clear on `IIR` read; RX FIFO 4-byte trigger level (`0xC4`) | **PASS** |
+| `TC_APB_10` | **Character Timeout** | Idle timeout interrupt (`0xCC`) after 4 frame periods below trigger level; cleared on `RBR` read | **PASS** |
+| `TC_APB_11` | **3-Level Interrupt Priority** | Higher-priority Receiver Line Status (`0xC6`) preempts active `THRE` (`0xC2`) | **PASS** |
+| `TC_APB_12` | **Buffer Overrun Error** | 17th incoming byte triggers sticky `LSR[1] (OE)` while preserving all 16 queued bytes | **PASS** |
+| `TC_BUG_01` | **False-Start Glitch Filter** | Rejects short negative noise glitches (< 50% bit period) on `rxd_i` without false framing | **PASS** |
+| `TC_BUG_02` | **Baud Rate Drift Tolerance** | Receives 8 back-to-back zero-gap frames with **±3.1% clock mismatch** with zero framing errors | **PASS** |
+| `TC_BUG_03` | **Constrained-Random Stress** | **50 randomized frames** varying word length (5–8b), parity modes, stop bits & APB stalls | **PASS** |
 
-### 4. Register Map & Interrupts (`uart_reg_file`)
+> *Note: Sub-modules (`rx_top` and `uart_top`) also passed dedicated unit-level self-checking testbenches prior to top-level APB integration.*
 
-| Offset | Register | Access | Reset | Description | 
-| ----- | ----- | ----- | ----- | ----- | 
-| `0x00` | `RBR` / `THR` | RO / WO | `0x00` | Receive Buffer Register (RCVR FIFO pop) / Transmitter Holding Register (XMIT FIFO push) | 
-| `0x04` | `IER` | RW | `0x00` | Interrupt Enable Register (`[2]` RLS, `[1]` THRE, `[0]` RDA/Timeout) | 
-| `0x08` | `IIR` / `FCR` | RO / WO | `0xC1` / `0x00` | Interrupt Identification (`[7:6]=2'b11` FIFOs enabled) / FIFO Control (`[7:6]` RX trigger level, `[2:1]` TX/RX FIFO flush) | 
-| `0x0C` | `LCR` | RW | `0x03` | Line Control Register (`[6]` Break, `[5]` Stick, `[4]` Even, `[3]` Parity En, `[2]` Stop, `[1:0]` Word Len) | 
-| `0x14` | `LSR` | RO | `0x60` | Line Status Register (`[6]` XMITR Emp, `[5]` THR Emp, `[4]` Break, `[3]` FE, `[2]` PE, `[1]` OE, `[0]` DR) | 
-| `0x20` | `DLR_LSB` | WO | `0x20` | Divisor Latch Register LSB | 
-| `0x24` | `DLR_MSB` | WO | `0x00` | Divisor Latch Register MSB | 
+---
 
-## Design Conventions
+## 5. FPGA Synthesis & Resource Utilization
 
-Based on the Lattice specification:
+Synthesized out-of-context in **Xilinx Vivado** targeting a Kintex-7 device (`xc7k70tfbv676-1`):
 
-* `_i`: Input signal.
+| Resource Type | Used | Available | Utilization |
+| :--- | :---: | :---: | :---: |
+| **Slice LUTs** | **340** | 41,000 | **0.83%** |
+| **Slice Registers (Flip-Flops)** | **477** | 82,000 | **0.58%** |
+| **Latches** | **0** | — | **0.00%** |
+| **Block RAM (BRAM)** | **0** | 135 | **0.00%** |
+| **BUFGCTRL** | **1** | 32 | **3.13%** |
 
-* `_o`: Output signal.
+* **Clean RTL Coding Style:** Zero inferred latches (`0 Latches`) and zero combinational loops.
+* **Benign Synthesis Warnings:** Standard width-mismatch warnings on unused upper APB data bits (`apb_pwdata_i[31:8]`) and constant-driven outputs (`apb_prdata_o[31:8] = 0`, `apb_pready_o = 1`, `apb_pslverr_o = 0`) are preserved intentionally to maintain strict 32-bit AMBA APB interface compliance.
 
-* `_n`: Active-low signal.
+---
 
-* Reset: Asynchronous, active-low (`rst_n_i` / `apb_presetn_i`).
+## 6. Quick Simulation Guide (Vivado XSim)
 
-## Simulation & Verification
-
-### Vivado (XSim)
-
-1. Add all RTL files (`sync_fifo.v`, `baud_gen.v`, `uart_tx.v`, `uart_rx.v`, `rx_buf.v`, `rx_top.v`, `uart_top.v`, `apb_slave.v`, `uart_reg_file.v`, `apb_uart_top.v`) and testbenches (`rx_top_tb.v`, `uart_top_tb.v`, `apb_uart_top_tb.v`) to the Vivado project.
-
-2. Set `apb_uart_top` as the design top module and `apb_uart_top_tb` as the simulation top module.
-
-3. Run `run all`.
-
-4. Inspect the Tcl Console summary and waveform signals (`apb_paddr_i`, `apb_pwdata_i`, `apb_prdata_o`, `int_o`, `txd_o`, and `rxd_i`).
-
-### Final Verification Summary
-
-| Testbench | Target Module | Test Cases Covered | Result | 
-| ----- | ----- | ----- | ----- | 
-| `apb_uart_top_tb` | `apb_uart_top` (Full APB IP Core) | APB register reset & access permissions (`RO`/`WO`/`RW`/`RSVD`), APB loopback & 16-byte burst streaming, `FCR` FIFO flush & RX trigger levels, THRE / RDA / Character Timeout / RLS priority interrupts, 16-byte overrun over APB | **21 / 21 PASS** | 
-
-### AI-Assisted Verification Workflow
-
-During the verification phase, **AI assistance** was utilized to accelerate testplan structuring and self-checking testbench development:
-
-* **Directed & Corner-Case Testplan Generation:** Derived structured verification matrices covering protocol edge cases (false-start glitches, simultaneous full-FIFO read/write boundary conditions, per-character error propagation, and multi-level interrupt preemption).
-
-* **Self-Checking Testbench Automation:** Assisted in building reusable Bus Functional Models (BFMs) for AMBA APB 2-phase (`Setup`/`Access`) transactions, UART serial frame injectors with configurable error injection, and automated `PASS/FAIL` scoreboards.
-
-* **Waveform & Timing Debugging:** Helped isolate and resolve simulation race conditions and synchronization edge cases across hierarchical module boundaries while preserving manual RTL design ownership.
-
-## Synthesis Utilization (Xilinx Vivado 2023.2)
-
-Synthesized standalone on target device **Kintex-7 (`xc7k70tfbv676-1`)** with `apb_uart_top` as the top-level module:
-
-| Resource | Used | Available | Utilization (%) | Notes | 
-| ----- | ----- | ----- | ----- | ----- | 
-| **Slice LUTs** | 340 | 41,000 | 0.83% | Pure logic LUTs (`LUT as Memory = 0`) | 
-| **Slice Registers (Flip-Flops)** | 477 | 82,000 | 0.58% | Includes `16x8` TX FIFO & `16x11` RX FIFO registers (`0` Latches) | 
-| **F7 / F8 Muxes** | 24 / 12 | 20,500 / 10,250 | 0.12% | Register readback & FIFO multiplexers | 
-| **Block RAM Tile** | 0 | 135 | 0.00% | Distributed flip-flop storage used for 16-word FIFOs | 
-| **DSP Slices** | 0 | 240 | 0.00% | — | 
-| **BUFGCTRL** | 1 | 32 | 3.13% | Single system clock domain (`apb_pclk_i`) | 
-
-## Reference
-
-* Lattice Semiconductor, *UART IP User Guide*, `FPGA-IPUG-02105`, v1.5 (IP v1.4.0)
+1. Create a new RTL project in Vivado and add all Verilog source files from `rtl/`.
+2. Add `tb/apb_uart_top_tb.v` as a Simulation Source and set `apb_uart_top_tb` as the top simulation module.
+3. Run Behavioral Simulation (`run all`). Expected console output:
+   ```text
+   ==================================================
+   APB_UART_TOP TEST SUMMARY: PASS = 24 | FAIL = 0
+   ==================================================
+   ```
